@@ -1,7 +1,7 @@
 {
   "name": "tauri-sysmon",
   "version": "0.0.1",
-  "description": "",
+  "description": "Tauri system monitor",
   "type": "module",
   "scripts": {
     "start": "vite",

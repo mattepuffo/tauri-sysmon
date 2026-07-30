@@ -7,6 +7,7 @@ import OverviewComponent from "./components/OverviewComponent.tsx";
 import {OverviewData} from "./models/OverviewData.ts";
 
 export default function App() {
+    const [paused, setPaused] = createSignal(false);
     const [key, setKey] = createSignal('overview');
     const [processes, setProcesses] = createSignal<ProcessInfo[]>([]);
     const [filter, setFilter] = createSignal("all");
@@ -27,6 +28,8 @@ export default function App() {
 
     onMount(() => {
         const fetchData = async () => {
+            if (paused() && key() === "processi") return;
+
             const [procs, ov] = await Promise.all([
                 invoke<ProcessInfo[]>("get_processes", {filter: filter()}),
                 invoke<OverviewData>("get_overview")
@@ -65,7 +68,8 @@ export default function App() {
                         <Tab eventKey="processi" title="Processi">
                             <ProcsTableComponent processes={processes()}
                                                  filter={filter()}
-                                                 onFilterChange={setFilter}/>
+                                                 onFilterChange={setFilter}
+                                                 onPause={setPaused}/>
                         </Tab>
                     </Tabs>
 

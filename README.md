@@ -1,7 +1,16 @@
-# Tauri + Solid + Typescript
+# Tauri SysMon
 
-This template should help get you started developing with Tauri, Solid and Typescript in Vite.
+Monitor di sistema multi piattaforma scritto in Rust e Tauri + SolidJS
+Testato su Windows e Linux
 
-## Recommended IDE Setup
+Release su Windows:
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+```bash
+npm run tauri build
+```
+
+Release su Linux:
+
+```bash
+NO_STRIP=true npm run tauri build
+```

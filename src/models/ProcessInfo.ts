@@ -16,4 +16,5 @@ export interface PropsInfo {
     processes: ProcessInfo[];
     filter: string;
     onFilterChange: (filter: string) => void;
+    onPause: (paused: boolean) => void;
 }

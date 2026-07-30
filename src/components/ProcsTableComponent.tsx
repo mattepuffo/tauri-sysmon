@@ -45,6 +45,7 @@ export default function ProcsTableComponent(props: PropsInfo) {
         const updated = current.includes(name)
             ? current.filter(c => c !== name)
             : [...current, name];
+
         setVisibleCols(updated);
         saveVisibleCols(updated);
     };
@@ -72,19 +73,18 @@ export default function ProcsTableComponent(props: PropsInfo) {
                             onClick={() => setDropdownOpen(!dropdownOpen())}>
                         <i class="bi bi-columns me-1"></i>Colonne
                     </button>
+
                     <Show when={dropdownOpen()}>
                         <div class="dropdown-menu show p-2"
                              style={{"min-width": "160px", position: "fixed", "z-index": 1050}}>
                             <For each={COLS}>
                                 {(col) => (
                                     <div class="form-check">
-                                        <input
-                                            class="form-check-input"
-                                            type="checkbox"
-                                            id={`col-${col.name}`}
-                                            checked={visibleCols().includes(col.name)}
-                                            onChange={() => toggleCol(col.name)}
-                                        />
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               id={`col-${col.name}`}
+                                               checked={visibleCols().includes(col.name)}
+                                               onChange={() => toggleCol(col.name)}/>
                                         <label class="form-check-label" for={`col-${col.name}`}>
                                             {col.label}
                                         </label>
@@ -96,7 +96,10 @@ export default function ProcsTableComponent(props: PropsInfo) {
                 </div>
             </div>
 
-            <div class="table-responsive" style={{height: "80vh", "overflow-y": "auto"}}>
+            <div class="table-responsive"
+                 style={{height: "80vh", "overflow-y": "auto"}}
+                 onMouseEnter={() => props.onPause(true)}
+                 onMouseLeave={() => props.onPause(false)}>
                 <table class="table table-striped table-bordered table-hover table-sm align-middle">
                     <thead class="sticky-top table-dark">
                         <tr>
@@ -116,11 +119,9 @@ export default function ProcsTableComponent(props: PropsInfo) {
                                         )}
                                     </For>
                                     <td>
-                                        <button
-                                            class="btn btn-danger btn-sm py-0 px-1"
-                                            title="Termina processo"
-                                            onClick={() => killProcess(proc.pid)}
-                                        >
+                                        <button class="btn btn-danger btn-sm py-0 px-1"
+                                                title="Termina processo"
+                                                onClick={() => killProcess(proc.pid)}>
                                             <i class="bi bi-x-lg"></i>
                                         </button>
                                     </td>
