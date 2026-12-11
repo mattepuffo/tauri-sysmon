@@ -1,22 +1,95 @@
-use crate::models::{AppState, DiskInfo, NetworkInterfaceInfo, OverviewData, ProcessInfo};
+use crate::installed_apps::{list_apps, list_packages};
+use crate::models::{
+    AppState, BatteryStateModel, DiskInfo, NetworkInterfaceInfo, OverviewData, ProcessInfo,
+};
+#[cfg(target_os = "windows")]
+use crate::utils::resolve_windows_username;
 use crate::utils::{format_duration, get_wifi_ssid};
 use crate::window_state::WindowState;
-use battery::Manager;
 use battery::units::{energy::watt_hour, ratio::percent};
 use chrono::DateTime;
 use serde_json::json;
 use std::sync::Mutex;
 use sysinfo::{Disks, Networks, System};
 use tauri::{Manager, PhysicalSize, State, WindowEvent};
-use tauri_plugin_store::StoreExt;
-
-#[cfg(target_os = "windows")]
-use crate::utils::resolve_windows_username;
+use tauri_plugin_store::{JsonValue, StoreExt};
 
 mod installed_apps;
 mod models;
 mod utils;
 mod window_state;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let sys = System::new_all().expect("Failed to create System");
+    let networks = Networks::new_with_refreshed_list().expect("Failed to create Networks");
+    let disks = Disks::new_with_refreshed_list().expect("Failed to create Disks");
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_store::Builder::new().build())
+        .manage(AppState {
+            sys: Mutex::new(sys),
+            networks: Mutex::new(networks),
+            disks: Mutex::new(disks),
+        })
+        .plugin(tauri_plugin_opener::init())
+        .invoke_handler(tauri::generate_handler![
+            get_processes,
+            get_cpu_usage,
+            get_overview,
+            kill_process,
+            get_installed_apps
+        ])
+        .setup(|app| {
+            let store = app.store("msymon_settings.json")?;
+            let store_settings: WindowState = store
+                .get("settings")
+                .and_then(|value| serde_json::from_value(value).ok())
+                .unwrap_or(WindowState {
+                    is_maximized: false,
+                });
+
+            if let Some(window) = app.get_webview_window("main") {
+                if store_settings.is_maximized {
+                    let _ = window.maximize();
+                } else {
+                    if let Ok(Some(monitor)) = window.current_monitor() {
+                        let size = monitor.size();
+                        let scale_factor = monitor.scale_factor();
+
+                        let width = (size.width as f64 * 0.8 / scale_factor) as u32;
+                        let height = (size.height as f64 * 0.8 / scale_factor) as u32;
+
+                        let _ =
+                            window.set_size(tauri::Size::Physical(PhysicalSize { width, height }));
+
+                        let _ = window.center();
+                    }
+                }
+            }
+
+            let main_window = app
+                .get_webview_window("main")
+                .expect("main window not found");
+
+            // SALVATAGGIO STATO ALLA CHIUSURA
+            main_window.on_window_event({
+                let window = main_window.clone();
+
+                move |event| {
+                    if let WindowEvent::CloseRequested { .. } = event {
+                        if let Ok(is_maximized) = window.is_maximized() {
+                            store.set("settings", json!(WindowState { is_maximized }));
+                        }
+                    }
+                }
+            });
+
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
 
 #[tauri::command]
 fn get_processes(state: State<AppState>, filter: String) -> Vec<ProcessInfo> {
@@ -78,7 +151,7 @@ fn get_cpu_usage(state: State<AppState>) -> f32 {
 }
 
 #[tauri::command]
-fn get_overview(state: State<AppState>) -> OverviewData {
+fn get_overview(state: State<AppState>) -> Result<OverviewData, String> {
     let mut sys = state.sys.lock().unwrap();
     let mut networks = state.networks.lock().unwrap();
     let disks = state.disks.lock().unwrap();
@@ -126,7 +199,27 @@ fn get_overview(state: State<AppState>) -> OverviewData {
         })
         .collect();
 
-    OverviewData {
+    let manager = battery::Manager::new().map_err(|e| e.to_string())?;
+    let mut batteries = Vec::new();
+
+    for (idx, maybe_battery) in manager.batteries().map_err(|e| e.to_string())?.enumerate() {
+        let battery = maybe_battery.map_err(|e| e.to_string())?;
+
+        let model = BatteryStateModel {
+            index: idx + 1,
+            state: format!("{:?}", battery.state()),
+            charge_percent: battery.state_of_charge().get::<percent>(),
+            time_to_full: format_duration(battery.time_to_full()),
+            time_to_empty: format_duration(battery.time_to_empty()),
+            cycle_count: battery.cycle_count(),
+            energy_full_design_wh: battery.energy_full_design().get::<watt_hour>(),
+            energy_full_wh: battery.energy_full().get::<watt_hour>(),
+        };
+
+        batteries.push(model);
+    }
+
+    Ok(OverviewData {
         cpu_usage: sys.global_cpu_usage(),
         net_rx_kbps: total_rx,
         net_tx_kbps: total_tx,
@@ -137,7 +230,8 @@ fn get_overview(state: State<AppState>) -> OverviewData {
         disks: disk_list,
         net_interfaces,
         wifi_ssid: get_wifi_ssid(),
-    }
+        batter_state: batteries,
+    })
 }
 
 #[tauri::command]
@@ -152,109 +246,12 @@ fn kill_process(state: State<AppState>, pid: u32) -> bool {
 }
 
 #[tauri::command]
-fn get_battery_state() -> Result<(), battery::Error> {
-    let manager = Manager::new()?;
-
-    for (idx, maybe_battery) in manager.batteries()?.enumerate() {
-        let battery = maybe_battery?;
-
-        println!("=== Battery #{} ===", idx + 1);
-        println!("State: {:?}", battery.state());
-        println!("Charge: {:.1}%", battery.state_of_charge().get::<percent>());
-        println!("Time to full: {}", format_duration(battery.time_to_full()));
-        println!(
-            "Time to empty: {}",
-            format_duration(battery.time_to_empty())
-        );
-
-        println!(
-            "Cycle count: {}",
-            battery
-                .cycle_count()
-                .map(|v| v.to_string())
-                .unwrap_or_else(|| "N/D".to_string())
-        );
-        println!(
-            "Energy full design: {}",
-            format!("{:.2} Wh", battery.energy_full_design().get::<watt_hour>())
-        );
-        println!(
-            "Energy full: {}",
-            format!("{:.2} Wh", battery.energy_full().get::<watt_hour>())
-        );
-    }
-
-    Ok(())
-}
-
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    let sys = System::new_all().expect("Failed to create System");
-    let networks = Networks::new_with_refreshed_list().expect("Failed to create Networks");
-    let disks = Disks::new_with_refreshed_list().expect("Failed to create Disks");
-
-    tauri::Builder::default()
-        .plugin(tauri_plugin_store::Builder::new().build())
-        .manage(AppState {
-            sys: Mutex::new(sys),
-            networks: Mutex::new(networks),
-            disks: Mutex::new(disks),
-        })
-        .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![
-            get_processes,
-            get_cpu_usage,
-            get_overview,
-            kill_process,
-            get_battery_state,
-        ])
-        .setup(|app| {
-            let store = app.store("msymon_settings.json")?;
-            let store_settings: WindowState = store
-                .get("settings")
-                .and_then(|value| serde_json::from_value(value).ok())
-                .unwrap_or(WindowState {
-                    is_maximized: false,
-                });
-
-            if let Some(window) = app.get_webview_window("main") {
-                if store_settings.is_maximized {
-                    let _ = window.maximize();
-                } else {
-                    if let Ok(Some(monitor)) = window.current_monitor() {
-                        let size = monitor.size();
-                        let scale_factor = monitor.scale_factor();
-
-                        let width = (size.width as f64 * 0.8 / scale_factor) as u32;
-                        let height = (size.height as f64 * 0.8 / scale_factor) as u32;
-
-                        let _ =
-                            window.set_size(tauri::Size::Physical(PhysicalSize { width, height }));
-
-                        let _ = window.center();
-                    }
-                }
-            }
-
-            let main_window = app
-                .get_webview_window("main")
-                .expect("main window not found");
-
-            // SALVATAGGIO STATO ALLA CHIUSURA
-            main_window.on_window_event({
-                let window = main_window.clone();
-
-                move |event| {
-                    if let WindowEvent::CloseRequested { .. } = event {
-                        if let Ok(is_maximized) = window.is_maximized() {
-                            store.set("settings", json!(WindowState { is_maximized }));
-                        }
-                    }
-                }
-            });
-
-            Ok(())
-        })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+fn get_installed_apps() -> JsonValue {
+    let apps = list_apps();
+    let pkgs = list_packages();
+    let list = [&apps[..], &pkgs[..]].concat();
+    
+    println!("{}",json!(list));
+    
+    json!(list)
 }

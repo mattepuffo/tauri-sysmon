@@ -50,7 +50,10 @@ function createCpuChart(container: HTMLDivElement, width: number): { plot: uPlot
 }
 
 function createNetChart(container: HTMLDivElement, width: number): {
-    plot: uPlot, times: number[], rx: number[], tx: number[]
+    plot: uPlot,
+    times: number[],
+    rx: number[],
+    tx: number[]
 } {
     const now = Date.now() / 1000;
     const times: number[] = [];
@@ -94,7 +97,9 @@ function createNetChart(container: HTMLDivElement, width: number): {
 }
 
 function createMemChart(container: HTMLDivElement, width: number, totalMb: number, color: string): {
-    plot: uPlot, times: number[], data: number[]
+    plot: uPlot,
+    times: number[],
+    data: number[]
 } {
     const now = Date.now() / 1000;
     const times: number[] = [];
@@ -335,6 +340,38 @@ export default function OverviewComponent(props: PropsOverview) {
                                                 <div class="text-truncate">IPv6: {iface.ipv6}</div>
                                             </Show>
                                         </div>
+                                    </div>
+                                )}
+                            </For>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mt-1">
+                <div class="col-6">
+                    <div class="card bg-dark text-white">
+                        <div class="card-body">
+                            <h4 class="card-title">
+                                <i class="bi bi-wifi me-2"></i>Stato batteria
+                            </h4>
+
+                            <For each={props.overview.battery_state}>
+                                {(battery) => (
+                                    <div class="mb-3">
+                                        <div class="fw-bold mb-1">
+                                            <i class="bi bi-ethernet me-1"></i>{battery.index}
+                                        </div>
+
+                                        {/*<div class="small text-secondary">
+                                            <div>↓ {battery.rx_kbps.toFixed(1)} KB/s &nbsp; ↑ {battery.tx_kbps.toFixed(1)} KB/s</div>
+                                            <Show when={battery.ipv4}>
+                                                <div>IPv4: {battery.ipv4}</div>
+                                            </Show>
+                                            <Show when={battery.ipv6}>
+                                                <div class="text-truncate">IPv6: {battery.ipv6}</div>
+                                            </Show>
+                                        </div>*/}
                                     </div>
                                 )}
                             </For>

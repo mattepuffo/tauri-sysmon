@@ -1,6 +1,4 @@
-use battery::Manager;
-
-/// Funzione per visualizzare il nome  dell'SSID attivo
+/// Funzione per visualizzare il nome dell'SSID attivo
 ///
 /// Per Windows è richiesto un crate apposito: https://github.com/microsoft/windows-rs
 /// Dipendenza da aggiungere nel caso di programma multi piattaforma:

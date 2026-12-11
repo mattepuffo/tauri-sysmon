@@ -1,5 +1,6 @@
 import {DiskInfo} from "./DisksInfo.ts";
 import {NetworkInterfaceInfo} from "./NetworkInterfaceInfo.ts";
+import {BatteryState} from "./BatteryState.ts";
 
 export interface OverviewData {
     cpu_usage: number;
@@ -12,6 +13,7 @@ export interface OverviewData {
     disks: DiskInfo[];
     net_interfaces: NetworkInterfaceInfo[];
     wifi_ssid: string;
+    battery_state: BatteryState[];
 }
 
 export interface PropsOverview {

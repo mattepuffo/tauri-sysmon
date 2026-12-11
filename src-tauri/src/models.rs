@@ -68,6 +68,7 @@ pub struct OverviewData {
     pub disks: Vec<DiskInfo>,
     pub net_interfaces: Vec<NetworkInterfaceInfo>,
     pub wifi_ssid: Option<String>,
+    pub batter_state: Vec<BatteryStateModel>,
 }
 
 #[derive(Serialize, Clone)]
@@ -77,4 +78,16 @@ pub struct NetworkInterfaceInfo {
     pub tx_kbps: f64,
     pub ipv4: String,
     pub ipv6: String,
+}
+
+#[derive(Debug, Serialize, Clone)]
+pub struct BatteryStateModel {
+    pub index: usize,
+    pub state: String,
+    pub charge_percent: f32,
+    pub time_to_full: String,
+    pub time_to_empty: String,
+    pub cycle_count: Option<u32>,
+    pub energy_full_design_wh: f32,
+    pub energy_full_wh: f32,
 }

@@ -5,6 +5,7 @@ import {ProcessInfo} from "./models/ProcessInfo.ts";
 import {Tab, Tabs} from "solid-bootstrap";
 import OverviewComponent from "./components/OverviewComponent.tsx";
 import {OverviewData} from "./models/OverviewData.ts";
+import ListAppsTableComponent from "./components/ListAppsTableComponent.tsx";
 
 export default function App() {
     const [paused, setPaused] = createSignal(false);
@@ -21,8 +22,10 @@ export default function App() {
         swap_total_mb: 0,
         disks: [],
         net_interfaces: [],
-        wifi_ssid: ''
+        wifi_ssid: '',
+        battery_state: []
     });
+    const [listApps, setListApps] = createSignal<string[]>([]);
 
     let interval: number | undefined;
 
@@ -32,7 +35,7 @@ export default function App() {
 
             const [procs, ov] = await Promise.all([
                 invoke<ProcessInfo[]>("get_processes", {filter: filter()}),
-                invoke<OverviewData>("get_overview")
+                invoke<OverviewData>("get_overview"),
             ]);
 
             setProcesses(procs);
@@ -42,6 +45,10 @@ export default function App() {
         fetchData();
 
         interval = setInterval(fetchData, 2000);
+
+        invoke<string[]>("get_installed_apps")
+            .then(setListApps)
+            .catch(err => console.error("Errore caricamento app:", err));
     });
 
     onCleanup(() => clearInterval(interval));
@@ -70,6 +77,10 @@ export default function App() {
                                                  filter={filter()}
                                                  onFilterChange={setFilter}
                                                  onPause={setPaused}/>
+                        </Tab>
+
+                        <Tab eventKey="list_apps" title="App installate">
+                            <ListAppsTableComponent list={listApps()}/>
                         </Tab>
                     </Tabs>
 
