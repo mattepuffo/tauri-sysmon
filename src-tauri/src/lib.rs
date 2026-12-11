@@ -1,6 +1,8 @@
 use crate::models::{AppState, DiskInfo, NetworkInterfaceInfo, OverviewData, ProcessInfo};
-use crate::utils::get_wifi_ssid;
+use crate::utils::{format_duration, get_wifi_ssid};
 use crate::window_state::WindowState;
+use battery::Manager;
+use battery::units::{energy::watt_hour, ratio::percent};
 use chrono::DateTime;
 use serde_json::json;
 use std::sync::Mutex;
@@ -11,6 +13,7 @@ use tauri_plugin_store::StoreExt;
 #[cfg(target_os = "windows")]
 use crate::utils::resolve_windows_username;
 
+mod installed_apps;
 mod models;
 mod utils;
 mod window_state;
@@ -45,6 +48,7 @@ fn get_processes(state: State<AppState>, filter: String) -> Vec<ProcessInfo> {
                 {
                     users::get_user_by_uid(**uid).map(|u| u.name().to_string_lossy().to_string())
                 }
+
                 #[cfg(target_os = "windows")]
                 {
                     resolve_windows_username(uid)
@@ -101,7 +105,7 @@ fn get_overview(state: State<AppState>) -> OverviewData {
                 .unwrap_or_default();
 
             NetworkInterfaceInfo {
-                name: name.clone(),
+                name: name.display().to_string(),
                 rx_kbps: net.received() as f64 / 1024.0 / 2.0,
                 tx_kbps: net.transmitted() as f64 / 1024.0 / 2.0,
                 ipv4,
@@ -139,7 +143,7 @@ fn get_overview(state: State<AppState>) -> OverviewData {
 #[tauri::command]
 fn kill_process(state: State<AppState>, pid: u32) -> bool {
     let sys = state.sys.lock().unwrap();
-    
+
     if let Some(process) = sys.process(sysinfo::Pid::from_u32(pid)) {
         process.kill()
     } else {
@@ -147,11 +151,47 @@ fn kill_process(state: State<AppState>, pid: u32) -> bool {
     }
 }
 
+#[tauri::command]
+fn get_battery_state() -> Result<(), battery::Error> {
+    let manager = Manager::new()?;
+
+    for (idx, maybe_battery) in manager.batteries()?.enumerate() {
+        let battery = maybe_battery?;
+
+        println!("=== Battery #{} ===", idx + 1);
+        println!("State: {:?}", battery.state());
+        println!("Charge: {:.1}%", battery.state_of_charge().get::<percent>());
+        println!("Time to full: {}", format_duration(battery.time_to_full()));
+        println!(
+            "Time to empty: {}",
+            format_duration(battery.time_to_empty())
+        );
+
+        println!(
+            "Cycle count: {}",
+            battery
+                .cycle_count()
+                .map(|v| v.to_string())
+                .unwrap_or_else(|| "N/D".to_string())
+        );
+        println!(
+            "Energy full design: {}",
+            format!("{:.2} Wh", battery.energy_full_design().get::<watt_hour>())
+        );
+        println!(
+            "Energy full: {}",
+            format!("{:.2} Wh", battery.energy_full().get::<watt_hour>())
+        );
+    }
+
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let sys = System::new_all();
-    let networks = Networks::new_with_refreshed_list();
-    let disks = Disks::new_with_refreshed_list();
+    let sys = System::new_all().expect("Failed to create System");
+    let networks = Networks::new_with_refreshed_list().expect("Failed to create Networks");
+    let disks = Disks::new_with_refreshed_list().expect("Failed to create Disks");
 
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build())
@@ -165,7 +205,8 @@ pub fn run() {
             get_processes,
             get_cpu_usage,
             get_overview,
-            kill_process
+            kill_process,
+            get_battery_state,
         ])
         .setup(|app| {
             let store = app.store("msymon_settings.json")?;

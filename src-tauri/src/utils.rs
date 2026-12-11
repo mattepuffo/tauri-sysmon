@@ -1,3 +1,5 @@
+use battery::Manager;
+
 /// Funzione per visualizzare il nome  dell'SSID attivo
 ///
 /// Per Windows è richiesto un crate apposito: https://github.com/microsoft/windows-rs
@@ -103,5 +105,22 @@ pub fn resolve_windows_username(uid: &sysinfo::Uid) -> Option<String> {
         None
     } else {
         Some(name)
+    }
+}
+
+pub fn format_duration(duration: Option<battery::units::Time>) -> String {
+    match duration {
+        Some(time) => {
+            let seconds = time.get::<battery::units::time::second>() as u64;
+            let hours = seconds / 3600;
+            let minutes = (seconds % 3600) / 60;
+
+            if hours > 0 {
+                format!("{}h {}m", hours, minutes)
+            } else {
+                format!("{}m", minutes)
+            }
+        }
+        None => "N/D".to_string(),
     }
 }
