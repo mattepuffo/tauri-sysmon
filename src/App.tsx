@@ -2,12 +2,14 @@ import {createSignal, onMount, onCleanup} from "solid-js";
 import {invoke} from "@tauri-apps/api/core";
 import ProcsTableComponent from "./components/ProcsTableComponent";
 import {ProcessInfo} from "./models/ProcessInfo.ts";
-import {Tab, Tabs} from "solid-bootstrap";
+import {Button, Container, ListGroup, Modal, Nav, Navbar, Tab, Tabs} from "solid-bootstrap";
 import OverviewComponent from "./components/OverviewComponent.tsx";
 import {OverviewData} from "./models/OverviewData.ts";
 import ListAppsTableComponent from "./components/ListAppsTableComponent.tsx";
+import {getVersion} from "@tauri-apps/api/app";
 
 export default function App() {
+    const [appVersion, setAppVersion] = createSignal<string>("");
     const [paused, setPaused] = createSignal(false);
     const [key, setKey] = createSignal('overview');
     const [processes, setProcesses] = createSignal<ProcessInfo[]>([]);
@@ -26,6 +28,10 @@ export default function App() {
         battery_state: []
     });
     const [listApps, setListApps] = createSignal<string[]>([]);
+
+    const [showModalInfo, setShowModalInfo] = createSignal(false);
+    const handleOpenModalInfo = () => setShowModalInfo(true);
+    const handleCloseModalInfo = () => setShowModalInfo(false);
 
     let interval: number | undefined;
 
@@ -49,43 +55,83 @@ export default function App() {
         invoke<string[]>("get_installed_apps")
             .then(setListApps)
             .catch(err => console.error("Errore caricamento app:", err));
+
+        printVersion();
     });
 
     onCleanup(() => clearInterval(interval));
 
+    const printVersion = async () => {
+        const version = await getVersion();
+        setAppVersion(version);
+    }
+
     return (
-        <div class="container-fluid p-3">
-            <div class="row g-3">
-                <div class="col">
+        <>
+            <Navbar bg="dark" sticky="top" variant="dark">
+                <Container fluid>
+                    <Navbar.Brand href="#" class="text-white">
+                        <i class="bi bi-cpu me-2"></i> Tauri Sysmon
+                    </Navbar.Brand>
 
-                    <h4 class="mb-3">
-                        <i class="bi bi-cpu me-2"></i>Tauri Sysmon
-                    </h4>
+                    <Navbar.Toggle aria-controls="navbarScroll"/>
+                    <Nav class="me-auto">
+                        <Nav.Link href="#" onClick={handleOpenModalInfo}>Versione</Nav.Link>
+                    </Nav>
+                </Container>
+            </Navbar>
 
-                    <Tabs id="controlled-tab-example"
-                          activeKey={key()}
-                          onSelect={(k) => setKey(k)}
-                          variant="pills"
-                          class="mb-3">
+            <div class="container-fluid p-3">
+                <div class="row g-3">
+                    <div class="col">
 
-                        <Tab eventKey="overview" title="Panoramica">
-                            <OverviewComponent overview={overview()}/>
-                        </Tab>
+                        <Tabs id="controlled-tab-example"
+                              activeKey={key()}
+                              onSelect={(k) => setKey(k)}
+                              class="mb-3">
 
-                        <Tab eventKey="processi" title="Processi">
-                            <ProcsTableComponent processes={processes()}
-                                                 filter={filter()}
-                                                 onFilterChange={setFilter}
-                                                 onPause={setPaused}/>
-                        </Tab>
+                            <Tab eventKey="overview" title="Panoramica">
+                                <OverviewComponent overview={overview()}/>
+                            </Tab>
 
-                        <Tab eventKey="list_apps" title="App installate">
-                            <ListAppsTableComponent list={listApps()}/>
-                        </Tab>
-                    </Tabs>
+                            <Tab eventKey="processi" title="Processi">
+                                <ProcsTableComponent processes={processes()}
+                                                     filter={filter()}
+                                                     onFilterChange={setFilter}
+                                                     onPause={setPaused}
+                                />
+                            </Tab>
 
+                            <Tab eventKey="list_apps" title="App installate">
+                                <ListAppsTableComponent list={listApps()}/>
+                            </Tab>
+                        </Tabs>
+
+                    </div>
                 </div>
             </div>
-        </div>
+
+            {/*MODALI*/}
+            <Modal size="lg"
+                   show={showModalInfo()}
+                   onHide={handleCloseModalInfo}>
+                <Modal.Body>
+                    <ListGroup>
+                        <ListGroup.Item>Versione: {appVersion()}</ListGroup.Item>
+                        <ListGroup.Item>Panoramica: grafici in tempo reale su utilizzo delle risorse</ListGroup.Item>
+                        <ListGroup.Item>
+                            Processi: lista dei processi attivi con refresh e colonne a scelta
+                        </ListGroup.Item>
+                        <ListGroup.Item>
+                            App installate: lista delle applicazioni installate
+                        </ListGroup.Item>
+                    </ListGroup>
+                </Modal.Body>
+
+                <Modal.Footer>
+                    <Button variant="secondary" onClick={handleCloseModalInfo}>Chiudi</Button>
+                </Modal.Footer>
+            </Modal>
+        </>
     );
 }

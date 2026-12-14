@@ -18,9 +18,26 @@ export default function ListAppsTableComponent(props: PropsListApps) {
                         <For each={props.list}>
                             {(it) => (
                                 <tr>
-                                    <td>{it.name}</td>
-                                    <td>{it.publisher}</td>
-                                    <td>{it.version}</td>
+                                    <td>
+                                        {
+                                            // @ts-ignore
+                                            it.name
+                                        }
+                                    </td>
+
+                                    <td>
+                                        {
+                                            // @ts-ignore
+                                            it.publisher
+                                        }
+                                    </td>
+
+                                    <td>
+                                        {
+                                            // @ts-ignore
+                                            it.version
+                                        }
+                                    </td>
                                 </tr>
                             )}
                         </For>

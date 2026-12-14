@@ -1,3 +1,65 @@
 table {
     font-size: 0.8rem !important;
 }
+
+/* Contenitore dei tab */
+.nav-tabs {
+    border-bottom: 1px solid var(--bs-border-color);
+    gap: 8px;
+}
+
+/* Singoli tab */
+.nav-tabs .nav-link {
+    position: relative;
+    border: none !important;
+    background: transparent !important;
+    color: var(--bs-secondary-color);
+    padding: 10px 16px;
+    transition: color 0.2s ease;
+    letter-spacing: 0.1px;
+}
+
+/* Hover */
+.nav-tabs .nav-link:hover {
+    color: var(--bs-emphasis-color);
+}
+
+/* Tab attivo */
+.nav-tabs .nav-link.active {
+    color: var(--bs-primary);
+    font-weight: 600;
+}
+
+/* Sottolineatura */
+.nav-tabs .nav-link.active::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 16px;
+    right: 16px;
+    height: 2px;
+    background: var(--bs-primary);
+    border-radius: 2px 2px 0 0;
+}
+
+.nav-tabs .nav-link:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+.tab-content > .tab-pane.active {
+    animation: tabFadeIn 0.25s ease;
+}
+
+@keyframes tabFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

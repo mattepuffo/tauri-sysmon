@@ -251,7 +251,7 @@ fn get_installed_apps() -> JsonValue {
     let pkgs = list_packages();
     let list = [&apps[..], &pkgs[..]].concat();
     
-    println!("{}",json!(list));
+    // println!("{}",json!(list));
     
     json!(list)
 }
