@@ -101,7 +101,7 @@ export default function ProcsTableComponent(props: PropsInfo) {
                  onMouseEnter={() => props.onPause(true)}
                  onMouseLeave={() => props.onPause(false)}>
                 <table class="table table-striped table-bordered table-hover table-sm align-middle">
-                    <thead class="sticky-top table-dark">
+                    <thead class="sticky-top">
                         <tr>
                             <For each={visibleColDefs()}>
                                 {(col) => <th>{col.label}</th>}

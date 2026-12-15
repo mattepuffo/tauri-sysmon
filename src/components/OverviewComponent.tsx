@@ -228,7 +228,7 @@ export default function OverviewComponent(props: PropsOverview) {
         <>
             <div class="row g-3">
                 <div class="col-md-6">
-                    <div class="card bg-dark text-white">
+                    <div class="card shadow">
                         <div class="card-body">
                             <h6 class="card-title">
                                 <i class="bi bi-cpu me-2"></i>
@@ -238,8 +238,9 @@ export default function OverviewComponent(props: PropsOverview) {
                         </div>
                     </div>
                 </div>
+                
                 <div class="col-md-6">
-                    <div class="card bg-dark text-white">
+                    <div class="card shadow">
                         <div class="card-body">
                             <h6 class="card-title">
                                 <i class="bi bi-diagram-3 me-2"></i>
@@ -254,7 +255,7 @@ export default function OverviewComponent(props: PropsOverview) {
 
             <div class="row g-3 mt-1">
                 <div class="col-md-6">
-                    <div class="card bg-dark text-white">
+                    <div class="card shadow">
                         <div class="card-body">
                             <h6 class="card-title">
                                 <i class="bi bi-memory me-2"></i>
@@ -266,7 +267,7 @@ export default function OverviewComponent(props: PropsOverview) {
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <div class="card bg-dark text-white">
+                    <div class="card shadow">
                         <div class="card-body">
                             <h6 class="card-title">
                                 <i class="bi bi-hdd me-2"></i>
@@ -281,7 +282,7 @@ export default function OverviewComponent(props: PropsOverview) {
 
             <div class="row g-3 mt-1">
                 <div class="col-md-6">
-                    <div class="card bg-dark text-white">
+                    <div class="card shadow">
                         <div class="card-body">
                             <h6 class="card-title">
                                 <i class="bi bi-hdd-stack me-2"></i>Dischi
@@ -316,7 +317,7 @@ export default function OverviewComponent(props: PropsOverview) {
                 </div>
 
                 <div class="col-6">
-                    <div class="card bg-dark text-white">
+                    <div class="card shadow">
                         <div class="card-body">
                             <h4 class="card-title">
                                 <i class="bi bi-wifi me-2"></i>Interfacce di rete
@@ -350,7 +351,7 @@ export default function OverviewComponent(props: PropsOverview) {
 
             <div class="row g-3 mt-1">
                 <div class="col-6">
-                    <div class="card bg-dark text-white">
+                    <div class="card shadow">
                         <div class="card-body">
                             <h4 class="card-title">
                                 <i class="bi bi-wifi me-2"></i>Stato batteria

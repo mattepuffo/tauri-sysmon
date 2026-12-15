@@ -7,7 +7,7 @@ export default function ListAppsTableComponent(props: PropsListApps) {
             <div class="table-responsive" style={{height: "80vh", "overflow-y": "auto"}}>
 
                 <table class="table table-striped table-bordered table-hover table-sm align-middle">
-                    <thead class="sticky-top table-dark">
+                    <thead class="sticky-top">
                         <tr>
                             <th>Name</th>
                             <th>Publisher</th>
