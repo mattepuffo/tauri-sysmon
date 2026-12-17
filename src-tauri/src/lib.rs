@@ -1,9 +1,14 @@
+mod check_privilege;
+mod installed_apps;
+mod models;
+mod utils;
+mod window_state;
+
+use crate::check_privilege::is_elevated;
 use crate::installed_apps::{list_apps, list_packages};
 use crate::models::{
     AppState, BatteryStateModel, DiskInfo, NetworkInterfaceInfo, OverviewData, ProcessInfo,
 };
-#[cfg(target_os = "windows")]
-use crate::utils::resolve_windows_username;
 use crate::utils::{format_duration, get_wifi_ssid};
 use crate::window_state::WindowState;
 use battery::units::{energy::watt_hour, ratio::percent};
@@ -14,10 +19,8 @@ use sysinfo::{Disks, Networks, System};
 use tauri::{Manager, PhysicalSize, State, WindowEvent};
 use tauri_plugin_store::{JsonValue, StoreExt};
 
-mod installed_apps;
-mod models;
-mod utils;
-mod window_state;
+#[cfg(target_os = "windows")]
+use crate::utils::resolve_windows_username;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -38,7 +41,8 @@ pub fn run() {
             get_cpu_usage,
             get_overview,
             kill_process,
-            get_installed_apps
+            get_installed_apps,
+            get_is_elevated,
         ])
         .setup(|app| {
             let store = app.store("msymon_settings.json")?;
@@ -250,8 +254,13 @@ fn get_installed_apps() -> JsonValue {
     let apps = list_apps();
     let pkgs = list_packages();
     let list = [&apps[..], &pkgs[..]].concat();
-    
+
     // println!("{}",json!(list));
-    
+
     json!(list)
+}
+
+#[tauri::command]
+fn get_is_elevated() -> bool {
+    is_elevated()
 }

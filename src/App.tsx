@@ -7,6 +7,7 @@ import OverviewComponent from "./components/OverviewComponent.tsx";
 import {OverviewData} from "./models/OverviewData.ts";
 import ListAppsTableComponent from "./components/ListAppsTableComponent.tsx";
 import {getVersion} from "@tauri-apps/api/app";
+import SniffingComponent from "./components/SniffingComponent.tsx";
 
 export default function App() {
     const [appVersion, setAppVersion] = createSignal<string>("");
@@ -28,6 +29,7 @@ export default function App() {
         battery_state: []
     });
     const [listApps, setListApps] = createSignal<string[]>([]);
+    const [isElevated, setIsElevated] = createSignal<boolean>(false);
 
     const [showModalInfo, setShowModalInfo] = createSignal(false);
     const handleOpenModalInfo = () => setShowModalInfo(true);
@@ -57,6 +59,7 @@ export default function App() {
             .catch(err => console.error("Errore caricamento app:", err));
 
         printVersion();
+        checkPrivilege();
     });
 
     onCleanup(() => clearInterval(interval));
@@ -64,6 +67,11 @@ export default function App() {
     const printVersion = async () => {
         const version = await getVersion();
         setAppVersion(version);
+    }
+
+    const checkPrivilege = async () => {
+        const res = await invoke<boolean>("get_is_elevated");
+        setIsElevated(res);
     }
 
     return (
@@ -104,6 +112,10 @@ export default function App() {
 
                             <Tab eventKey="list_apps" title="App installate">
                                 <ListAppsTableComponent list={listApps()}/>
+                            </Tab>
+
+                            <Tab eventKey="sniffing_rete" title="Sniffing di rete">
+                                <SniffingComponent is_elevated={isElevated()}/>
                             </Tab>
                         </Tabs>
 
