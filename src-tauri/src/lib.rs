@@ -7,10 +7,12 @@ mod window_state;
 use crate::check_privilege::is_elevated;
 use crate::installed_apps::{list_apps, list_packages};
 use crate::models::{
-    AppState, BatteryStateModel, DiskInfo, NetworkInterfaceInfo, OverviewData, ProcessInfo,
+    AppState, BatteryStateModel, DiskInfo, GpuModel, NetworkInterfaceInfo, OverviewData,
+    ProcessInfo,
 };
 use crate::utils::{format_duration, get_wifi_ssid};
 use crate::window_state::WindowState;
+use all_smi::AllSmi;
 use battery::units::{energy::watt_hour, ratio::percent};
 use chrono::DateTime;
 use serde_json::json;
@@ -27,6 +29,7 @@ pub fn run() {
     let sys = System::new_all().expect("Failed to create System");
     let networks = Networks::new_with_refreshed_list().expect("Failed to create Networks");
     let disks = Disks::new_with_refreshed_list().expect("Failed to create Disks");
+    let smi = AllSmi::new().expect("Failed to create AllSmi");
 
     tauri::Builder::default()
         .plugin(tauri_plugin_store::Builder::new().build())
@@ -34,15 +37,16 @@ pub fn run() {
             sys: Mutex::new(sys),
             networks: Mutex::new(networks),
             disks: Mutex::new(disks),
+            gpus: Mutex::new(smi),
         })
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             get_processes,
-            get_cpu_usage,
             get_overview,
             kill_process,
             get_installed_apps,
             get_is_elevated,
+            get_gpu_usage,
         ])
         .setup(|app| {
             let store = app.store("msymon_settings.json")?;
@@ -145,13 +149,6 @@ fn get_processes(state: State<AppState>, filter: String) -> Vec<ProcessInfo> {
 
     processes.sort_by(|a, b| b.cpu.partial_cmp(&a.cpu).unwrap());
     processes
-}
-
-#[tauri::command]
-fn get_cpu_usage(state: State<AppState>) -> f32 {
-    let mut sys = state.sys.lock().unwrap();
-    sys.refresh_cpu_all();
-    sys.global_cpu_usage()
 }
 
 #[tauri::command]
@@ -263,4 +260,45 @@ fn get_installed_apps() -> JsonValue {
 #[tauri::command]
 fn get_is_elevated() -> bool {
     is_elevated()
+}
+
+#[tauri::command]
+fn get_gpu_usage(state: State<AppState>) -> Vec<GpuModel> {
+    let smi = state.gpus.lock().unwrap();
+
+    let mut gpu_models = Vec::new();
+
+    for gpu in smi.get_gpu_info() {
+        gpu_models.push(GpuModel {
+            uuid: gpu.uuid,
+            time: gpu.time,
+            name: gpu.name,
+            device_type: gpu.device_type,
+            host_id: gpu.host_id,
+            hostname: gpu.hostname,
+            instance: gpu.instance,
+            utilization: gpu.utilization,
+            ane_utilization: gpu.ane_utilization,
+            temperature: gpu.temperature,
+            used_memory: gpu.used_memory,
+            total_memory: gpu.total_memory,
+            frequency: gpu.frequency,
+            power_consumption: gpu.power_consumption,
+            gpu_core_count: gpu.gpu_core_count,
+            performance_state: gpu.performance_state,
+            fan_speed_rpm: gpu.fan_speed_rpm,
+            detail: gpu.detail,
+        });
+
+        // println!(
+        //     "GPU/NPU -> {}: {}% utilization, {:.1}W",
+        //     gpu.time, gpu.utilization, gpu.power_consumption
+        // );
+        //
+        // for (k, v) in gpu.detail {
+        //     println!("{k} -> {v}");
+        // }
+    }
+
+    gpu_models
 }

@@ -8,6 +8,7 @@ import {OverviewData} from "./models/OverviewData.ts";
 import ListAppsTableComponent from "./components/ListAppsTableComponent.tsx";
 import {getVersion} from "@tauri-apps/api/app";
 import SniffingComponent from "./components/SniffingComponent.tsx";
+import {GpuModel} from "./models/GpuInfo.ts";
 
 export default function App() {
     const [appVersion, setAppVersion] = createSignal<string>("");
@@ -30,6 +31,7 @@ export default function App() {
     });
     const [listApps, setListApps] = createSignal<string[]>([]);
     const [isElevated, setIsElevated] = createSignal<boolean>(false);
+    const [gpuList, setGpuList] = createSignal<GpuModel[]>();
 
     const [showModalInfo, setShowModalInfo] = createSignal(false);
     const handleOpenModalInfo = () => setShowModalInfo(true);
@@ -41,13 +43,17 @@ export default function App() {
         const fetchData = async () => {
             if (paused() && key() === "processi") return;
 
-            const [procs, ov] = await Promise.all([
+            const [procs, ov, gpus] = await Promise.all([
                 invoke<ProcessInfo[]>("get_processes", {filter: filter()}),
                 invoke<OverviewData>("get_overview"),
+                invoke<GpuModel[]>("get_gpu_usage"),
             ]);
 
             setProcesses(procs);
             setOverview(ov);
+            setGpuList(gpus);
+            
+            console.table(gpuList());
         };
 
         fetchData();

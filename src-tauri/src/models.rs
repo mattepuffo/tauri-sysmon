@@ -1,4 +1,6 @@
+use all_smi::AllSmi;
 use serde::Serialize;
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use sysinfo::{Disks, Networks, System};
@@ -7,6 +9,7 @@ pub struct AppState {
     pub sys: Mutex<System>,
     pub networks: Mutex<Networks>,
     pub disks: Mutex<Disks>,
+    pub gpus: Mutex<AllSmi>,
 }
 
 /// Valori possibili da sysinfo process
@@ -90,4 +93,26 @@ pub struct BatteryStateModel {
     pub cycle_count: Option<u32>,
     pub energy_full_design_wh: f32,
     pub energy_full_wh: f32,
+}
+
+#[derive(Debug, Serialize, Clone)]
+pub struct GpuModel {
+    pub uuid: String,
+    pub time: String,
+    pub name: String,
+    pub device_type: String, // "GPU", "NPU", etc.
+    pub host_id: String,     // Host identifier (e.g., "10.82.128.41:9090")
+    pub hostname: String,    // DNS hostname of the server
+    pub instance: String,    // Instance name from metrics
+    pub utilization: f64,
+    pub ane_utilization: f64,
+    pub temperature: u32,
+    pub used_memory: u64,
+    pub total_memory: u64,
+    pub frequency: u32,
+    pub power_consumption: f64,
+    pub gpu_core_count: Option<u32>, // Number of GPU cores (e.g., Apple Silicon)
+    pub performance_state: Option<u32>,
+    pub fan_speed_rpm: Option<u32>,
+    pub detail: HashMap<String, String>,
 }
