@@ -8,8 +8,6 @@ export interface GpuModel {
     instance: string,
     utilization: number,
     ane_utilization: number,
-    dla_utilization?: number,
-    tensorcore_utilization?: number,
     temperature: number,
     used_memory: number,
     total_memory: number,
@@ -19,4 +17,8 @@ export interface GpuModel {
     performance_state?: number,
     fan_speed_rpm?: number,
     detail: Map<string, string>,
+}
+
+export interface GpusInfo {
+    list: GpuModel[];
 }

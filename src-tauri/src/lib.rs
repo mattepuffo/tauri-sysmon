@@ -284,15 +284,15 @@ fn get_gpu_usage(state: State<AppState>) -> Vec<GpuModel> {
             total_memory: gpu.total_memory,
             frequency: gpu.frequency,
             power_consumption: gpu.power_consumption,
-            gpu_core_count: gpu.gpu_core_count,
-            performance_state: gpu.performance_state,
-            fan_speed_rpm: gpu.fan_speed_rpm,
+            gpu_core_count: Some(gpu.gpu_core_count.unwrap_or(0)),
+            performance_state: Some(gpu.performance_state.unwrap_or(0)),
+            fan_speed_rpm: Some(gpu.fan_speed_rpm.unwrap_or(0)),
             detail: gpu.detail,
         });
 
         // println!(
-        //     "GPU/NPU -> {}: {}% utilization, {:.1}W",
-        //     gpu.time, gpu.utilization, gpu.power_consumption
+        //     "{} - {}",
+        //     gpu.gpu_core_count.unwrap_or(0), gpu.fan_speed_rpm.unwrap_or(0)
         // );
         //
         // for (k, v) in gpu.detail {

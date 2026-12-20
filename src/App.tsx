@@ -8,7 +8,8 @@ import {OverviewData} from "./models/OverviewData.ts";
 import ListAppsTableComponent from "./components/ListAppsTableComponent.tsx";
 import {getVersion} from "@tauri-apps/api/app";
 import SniffingComponent from "./components/SniffingComponent.tsx";
-import {GpuModel} from "./models/GpuInfo.ts";
+import {GpuModel} from "./models/GpuModel.ts";
+import GpusTableComponent from "./components/GpusTableComponent.tsx";
 
 export default function App() {
     const [appVersion, setAppVersion] = createSignal<string>("");
@@ -31,7 +32,7 @@ export default function App() {
     });
     const [listApps, setListApps] = createSignal<string[]>([]);
     const [isElevated, setIsElevated] = createSignal<boolean>(false);
-    const [gpuList, setGpuList] = createSignal<GpuModel[]>();
+    const [gpuList, setGpuList] = createSignal<GpuModel[]>([]);
 
     const [showModalInfo, setShowModalInfo] = createSignal(false);
     const handleOpenModalInfo = () => setShowModalInfo(true);
@@ -52,8 +53,6 @@ export default function App() {
             setProcesses(procs);
             setOverview(ov);
             setGpuList(gpus);
-            
-            console.table(gpuList());
         };
 
         fetchData();
@@ -114,6 +113,10 @@ export default function App() {
                                                      onFilterChange={setFilter}
                                                      onPause={setPaused}
                                 />
+                            </Tab>
+
+                            <Tab eventKey="gpus" title="GPU">
+                                <GpusTableComponent list={gpuList()}/>
                             </Tab>
 
                             <Tab eventKey="list_apps" title="App installate">
