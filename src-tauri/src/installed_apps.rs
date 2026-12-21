@@ -10,6 +10,7 @@ pub struct InstalledApp {
 #[cfg(target_os = "windows")]
 pub fn list_apps() -> Vec<InstalledApp> {
     use winreg::{enums::*, RegKey};
+
     let path = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
     let wow = r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall";
     let mut out = vec![];

@@ -63,7 +63,7 @@ pub fn get_wifi_ssid() -> Option<String> {
             .GetConnectedSsid()
             .ok()?;
 
-        Some(ssid.to_string())
+        Some(ssid.to_string_lossy())
     }
 }
 
