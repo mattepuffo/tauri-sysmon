@@ -123,3 +123,41 @@ export function createMemChart(container: HTMLDivElement, width: number, totalMb
     const plot = new uPlot(opts, [new Float64Array(times), new Float64Array(data)], container);
     return {plot, times, data};
 }
+
+export function createGpuChart(container: HTMLDivElement, width: number): {
+    plot: uPlot,
+    times: number[],
+    data: number[]
+} {
+    const now = Date.now() / 1000;
+    const times: number[] = [];
+    const data: number[] = [];
+
+    for (let i = MAX_POINTS; i >= 0; i--) {
+        times.push(now - i * 2);
+        data.push(0);
+    }
+
+    const opts: uPlot.Options = {
+        width,
+        height: 200,
+        legend: {show: false},
+        series: [
+            {},
+            {
+                label: "CPU %",
+                stroke: "#0d6efd",
+                fill: "rgba(13, 110, 253, 0.1)",
+                width: 2,
+            },
+        ],
+        axes: [
+            {stroke: "#aaa", ticks: {stroke: "#444"}},
+            {stroke: "#aaa", ticks: {stroke: "#444"}},
+        ],
+        scales: {y: {min: 0, max: 100}},
+    };
+
+    const plot = new uPlot(opts, [new Float64Array(times), new Float64Array(data)], container);
+    return {plot, times, data};
+}
