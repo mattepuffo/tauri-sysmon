@@ -1,4 +1,4 @@
-import {Show} from "solid-js";
+import {For, Show} from "solid-js";
 import {SniffingProps} from "../models/SniffingProps.ts";
 
 export default function SniffingComponent(props: SniffingProps) {
@@ -18,6 +18,30 @@ export default function SniffingComponent(props: SniffingProps) {
                             </h3>
                         </div>
                     </div>
+                </div>
+            </Show>
+
+            <Show when={props.is_elevated}>
+                <div class="table-responsive"
+                     style={{height: "80vh", "overflow-y": "auto"}}
+                     onMouseEnter={() => props.onPause(true)}
+                     onMouseLeave={() => props.onPause(false)}>
+                    <table class="table table-striped table-bordered table-hover table-sm align-middle">
+                        <thead class="sticky-top">
+                            <tr>
+                                <th scope="col">No.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <For each={props.packets}>
+                                {(item) => (
+                                    <tr>
+                                        <td>{item.no}</td>
+                                    </tr>
+                                )}
+                            </For>
+                        </tbody>
+                    </table>
                 </div>
             </Show>
 

@@ -21,4 +21,7 @@ export interface GpuModel {
 
 export interface GpusInfo {
     list: GpuModel[];
+    // filter: string;
+    // onFilterChange: (filter: string) => void;
+    onPause: (paused: boolean) => void;
 }

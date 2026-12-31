@@ -10,6 +10,7 @@ import {getVersion} from "@tauri-apps/api/app";
 import SniffingComponent from "./components/SniffingComponent.tsx";
 import {GpuModel} from "./models/GpuModel.ts";
 import GpusTableComponent from "./components/GpusTableComponent.tsx";
+import {PacketModel} from "./models/SniffingProps.ts";
 
 export default function App() {
     const [appVersion, setAppVersion] = createSignal<string>("");
@@ -32,7 +33,10 @@ export default function App() {
     });
     const [listApps, setListApps] = createSignal<string[]>([]);
     const [isElevated, setIsElevated] = createSignal<boolean>(false);
+    const [pausedGpu, setPausedGpu] = createSignal(false);
     const [gpuList, setGpuList] = createSignal<GpuModel[]>([]);
+    const [packetsInfo, setPacketsInfo] = createSignal<PacketModel[]>([]);
+    const [pausedSniffer, setPausedSniffer] = createSignal(false);
 
     const [showModalInfo, setShowModalInfo] = createSignal(false);
     const handleOpenModalInfo = () => setShowModalInfo(true);
@@ -43,12 +47,22 @@ export default function App() {
     onMount(() => {
         const fetchData = async () => {
             if (paused() && key() === "processi") return;
+            if (pausedSniffer() && key() === "sniffer_rete") return;
+            if (pausedGpu() && key() === "gpus") return;
 
             const [procs, ov, gpus] = await Promise.all([
                 invoke<ProcessInfo[]>("get_processes", {filter: filter()}),
                 invoke<OverviewData>("get_overview"),
                 invoke<GpuModel[]>("get_gpu_usage"),
             ]);
+
+            if (isElevated()) {
+                const [packets] = await Promise.all([
+                    invoke<PacketModel[]>("sniffer"),
+                ]);
+
+                setPacketsInfo(packets);
+            }
 
             setProcesses(procs);
             setOverview(ov);
@@ -116,15 +130,19 @@ export default function App() {
                             </Tab>
 
                             <Tab eventKey="gpus" title="GPU">
-                                <GpusTableComponent list={gpuList()}/>
+                                <GpusTableComponent list={gpuList()}
+                                                    onPause={setPausedGpu}/>
                             </Tab>
 
                             <Tab eventKey="list_apps" title="App installate">
                                 <ListAppsTableComponent list={listApps()}/>
                             </Tab>
 
-                            <Tab eventKey="sniffing_rete" title="Sniffing di rete">
-                                <SniffingComponent is_elevated={isElevated()}/>
+                            <Tab eventKey="sniffing_rete" title="Sniffer di rete">
+                                <SniffingComponent
+                                    packets={packetsInfo()}
+                                    is_elevated={isElevated()}
+                                    onPause={setPausedSniffer}/>
                             </Tab>
                         </Tabs>
 

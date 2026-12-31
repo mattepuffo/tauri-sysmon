@@ -1,21 +1,29 @@
 mod check_privilege;
 mod installed_apps;
 mod models;
+mod net_all;
 mod utils;
 mod window_state;
+
+#[cfg(target_os = "linux")]
+mod net_linux;
 
 use crate::check_privilege::is_elevated;
 use crate::installed_apps::{list_apps, list_packages};
 use crate::models::{
     AppState, BatteryStateModel, DiskInfo, GpuModel, NetworkInterfaceInfo, OverviewData,
-    ProcessInfo,
+    PacketInfo, ProcessInfo,
 };
 use crate::utils::{format_duration, get_wifi_ssid};
 use crate::window_state::WindowState;
 use all_smi::AllSmi;
 use battery::units::{energy::watt_hour, ratio::percent};
 use chrono::DateTime;
+use pnet::datalink;
+use pnet::datalink::Channel::Ethernet;
 use serde_json::json;
+use std::collections::HashMap;
+use std::net::IpAddr;
 use std::sync::Mutex;
 use sysinfo::{Disks, Networks, System};
 use tauri::{Manager, PhysicalSize, State, WindowEvent};
@@ -23,6 +31,9 @@ use tauri_plugin_store::{JsonValue, StoreExt};
 
 #[cfg(target_os = "windows")]
 use crate::utils::resolve_windows_username;
+
+#[cfg(target_os = "linux")]
+pub use net_linux::find_process;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -47,6 +58,7 @@ pub fn run() {
             get_installed_apps,
             get_is_elevated,
             get_gpu_usage,
+            sniffer,
         ])
         .setup(|app| {
             let store = app.store("msymon_settings.json")?;
@@ -301,4 +313,56 @@ fn get_gpu_usage(state: State<AppState>) -> Vec<GpuModel> {
     }
 
     gpu_models
+}
+
+#[tauri::command]
+fn sniffer() -> Vec<PacketInfo> {
+    let interface = datalink::interfaces()
+        .into_iter()
+        .find(|i| i.name == "wlan0")
+        .expect("Interfaccia wlan0 non trovata");
+
+    let mut config = datalink::Config::default();
+    config.promiscuous = true;
+
+    let mut rx = match datalink::channel(&interface, config) {
+        Ok(Ethernet(_, rx)) => rx,
+        Ok(_) => panic!("Canale non Ethernet"),
+        Err(e) => panic!("Errore apertura canale: {}", e),
+    };
+
+    // println!("Cattura avviata su {}", interface.name);
+
+    let mut counter: u64 = 0;
+    let mut domain_cache: HashMap<IpAddr, String> = HashMap::new();
+    let mut packet_info = Vec::new();
+
+    match rx.next() {
+        Ok(data) => {
+            let next_no = counter + 1;
+
+            if let Some(packet) = net_all::parse_packet(data, next_no, &mut domain_cache) {
+                counter = next_no;
+
+                packet_info.push(PacketInfo {
+                    no: packet.no,
+                    time: packet.time,
+                    ip_source: packet.ip_source,
+                    ip_destination: packet.ip_destination,
+                    source_port: packet.source_port,
+                    destination_port: packet.destination_port,
+                    protocol: packet.protocol,
+                    bytes: packet.bytes,
+                    domain: packet.domain,
+                    pid: packet.pid,
+                    process: packet.process,
+                });
+            }
+        }
+        Err(e) => {
+            eprintln!("Errore lettura pacchetto: {}", e);
+        }
+    }
+
+    packet_info
 }

@@ -1,6 +1,7 @@
 use all_smi::AllSmi;
 use serde::Serialize;
 use std::collections::HashMap;
+use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use sysinfo::{Disks, Networks, System};
@@ -115,4 +116,20 @@ pub struct GpuModel {
     pub performance_state: Option<u32>,
     pub fan_speed_rpm: Option<u32>,
     pub detail: HashMap<String, String>,
+}
+
+#[allow(dead_code)]
+#[derive(Debug, Serialize)]
+pub struct PacketInfo {
+    pub no: u64,
+    pub time: String,
+    pub ip_source: IpAddr,
+    pub ip_destination: IpAddr,
+    pub source_port: Option<u16>,
+    pub destination_port: Option<u16>,
+    pub protocol: String,
+    pub bytes: usize,
+    pub domain: Option<String>,
+    pub pid: Option<u32>,
+    pub process: Option<String>,
 }

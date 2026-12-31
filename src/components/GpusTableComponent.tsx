@@ -39,7 +39,10 @@ export default function GpusTableComponent(props: GpusInfo) {
 
             <div class="row g-3">
                 <div class="col-12">
-                    <div class="table-responsive" style={{height: "80vh", "overflow-y": "auto"}}>
+                    <div class="table-responsive"
+                         style={{height: "80vh", "overflow-y": "auto"}}
+                         onMouseEnter={() => props.onPause(true)}
+                         onMouseLeave={() => props.onPause(false)}>
                         <table class="table table-striped table-bordered table-hover table-sm align-middle">
                             <thead>
                                 <tr>
