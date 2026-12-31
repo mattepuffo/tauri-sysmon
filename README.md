@@ -14,3 +14,5 @@ Release su Linux:
 ```bash
 NO_STRIP=true npm run tauri build
 ```
+
+Per Linux scaricre *liballsmi* da qui: [link](https://github.com/lablup/all-smi/releases)

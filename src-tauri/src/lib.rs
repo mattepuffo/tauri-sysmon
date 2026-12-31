@@ -301,15 +301,6 @@ fn get_gpu_usage(state: State<AppState>) -> Vec<GpuModel> {
             fan_speed_rpm: Some(gpu.fan_speed_rpm.unwrap_or(0)),
             detail: gpu.detail,
         });
-
-        // println!(
-        //     "{} - {}",
-        //     gpu.gpu_core_count.unwrap_or(0), gpu.fan_speed_rpm.unwrap_or(0)
-        // );
-        //
-        // for (k, v) in gpu.detail {
-        //     println!("{k} -> {v}");
-        // }
     }
 
     gpu_models
